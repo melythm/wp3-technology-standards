@@ -281,7 +281,7 @@ sequenceDiagram
 
     Issuer_B -->> Issuer_B: Retrieves authoritative IBAN-OV data<br/>from core banking system<br/>(acting as Authentic Source per ETSI 119 478:<br/>IBAN, BIC, account holder, currency, status)
 
-    Issuer_B -->> Issuer_B: Creates structured IBAN-OV EAA,<br/>applies Seal (self-issued EAA)<br/>Logs issuance event<br/>(audit trail, timestamp, credential ID)
+    Issuer_B -->> Issuer_B: Creates structured IBAN-OV EAA,<br/>applies Seal (issued EAA)<br/>Logs issuance event<br/>(audit trail, timestamp, credential ID)
 
     Issuer_B -->> EBW_Company_A: Delivers Sealed IBAN-OV EAA<br/>via Credential Endpoint (OID4VCI)
 
