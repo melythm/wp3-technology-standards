@@ -1,86 +1,138 @@
 # PA3 MVP+ Workflow
 
-MVP+ coverage
+## MVP+ Coverage
+
+The MVP+ uses the PA3 MVP happy path as its functional baseline. Its main goal is not to widen the functional scope. Instead, it explores where the flow breaks by testing **unhappy paths** systematically. From these tests it derives the error-handling patterns that a practical, operational cross-border KYB/KYC onboarding needs.
+
+The MVP+ focuses on three areas:
+
+- **Asynchronous onboarding**
+  The onboarding runs across several sessions and over several days. The Relying Party (bank) must link presentations from different sessions, holders and wallets into **one consistent KYB/KYC onboarding case**. This covers session/transaction correlation, resuming an interrupted process, and handling expired requests.
+
+- **Linking multiple wallets and stakeholders**
+  Several wallets interact within one onboarding case: the European Business Wallet (EUBW) of the legal entity, the EUBW of the parent company in another Member State, and the EUDI Wallets of the natural persons involved (initiator, legal representatives, UBOs, signatories), each acting at a different point in time.
+
+- **Unhappy paths and error handling**
+  Typical failures are tested and the expected behaviour of Holder, Relying Party and Issuer is defined. Examples:
+  - missing, expired, suspended or revoked attestations (e.g. EUCC, PoA, SignatoryRights)
+  - failed trust verification (unknown issuer, issuer not on the trusted list, invalid signature or seal)
+  - failed or refused mutual authentication between wallets
+  - insufficient authorisation of the acting person (missing or out-of-scope PoA, person not part of SignatoryRights)
+  - data inconsistencies found during cross-checks (PID vs. EUCC/SignatoryRights, UBO list from the company vs. the Transparency Register)
+  - user-side interruptions (declined consent, aborted session, timeout)
+  - fallback to offline channels (PoA plus supporting evidence, passport-based identification via VideoIdent or similar services) when no EUDI Wallet is available
+
+  These media breaks are intended: a real onboarding will not run entirely in wallets and never strictly according to plan. The unhappy paths covered by the MVP+ are described in section 4.
+
+The expected result is a **catalogue of unhappy paths with defined error handling**: error states, user feedback and recovery or fallback options. It will feed back into the WE BUILD specifications and rulebooks.
+
+The MVP+ ends with the issuance of the **IBAN-OV attestation into the EUBW** of the legal entity as an **EAA** (baseline, see 3.2). Issuing it as a **QEAA** via a QTSP is a **stretch goal** (see 3.3).
+
+### Stretch goal: QEAA issuance via QTSP
+For testing purposes, the technical specification and process flow for bringing a Qualified Trust Service Provider (QTSP) into the issuance model are included (aligned with ETSI TS 119 478). This stretch goal is fully specified but not mandatory for the MVP+. Each set of participating partners decides whether to demonstrate it and which attestation type (EAA or QEAA) they issue.
 
 ## General Use Case Assumptions
 - The scenario is executed across multiple steps involving multiple persons.
-- Cross-border is part of the scenario
-- The registration in the national register for special banks ( still in discussion)
+- The process is asynchronous and spans multiple days (critical for linking multiple, different sessions into one KYC onboarding case).
+- Cross-border is part of the scenario.
+- The registration in the national register for special banks (still in discussion).
 - The process concludes with:
-  - Issuance of the IBAN-OV QEAA into the Enterprise Business Wallet (EBW)
-  - SCA credentials issued to the acting person for future processes
-- Open point: Assessment required whether QSeal alone is sufficient for contract signing.
+  - Signing of the digital contract from the EUDI Wallet with a QES (qualified electronic signature)
+  - Issuance of the IBAN-OV EAA into the Enterprise Business Wallet (EBW) by the bank
+  - SCA credentials are not part of this process
 
 ## Company Perspective (Holder)
-- The initiator is not registered in any registry (no EUCC).
-- The MVP+ process involves multiple persons 
+- The initiator (person initiating the client relationship) is not registered in any registry (not in the EUCC).
+- The MVP+ process involves multiple persons:
   - Minimum 2 Legal Representatives:
-    - One Legal Representative registered in EUCC
-    - One Legal Representative with POA only
+    - One Legal Representative registered in EUCC in Country A
+    - One Legal Representative with POA only in Country B
   - Minimum 2 UBOs:
     - UBO 1: registered in both transparency register and EUCC → offline onboarding (no EUDI wallet, POA + supporting evidence)
-    - UBO 2: not registered in transparency register ("fictive UBO") → offline onboarding (no EUDI wallet, VideoIdent)
-  - Minimum 2 persons from signatory rights: 
-    - Sign the contracts  
-    - Access the bank services (IBAN Issuing)
-- UBO identification & verification supports online, offline and VideoIdent methods (as reference)
+    - UBO 2: not registered in transparency register ("fictive UBO") → offline onboarding (no EUDI wallet, VideoIdent) or online onboarding
+  - Minimum 2 persons from signatory rights:
+    - Signing the contracts from their EUDI wallets incl. QES
+- UBO identification & verification supports online, offline and VideoIdent methods (as reference).
 - The company operates as a branch in another country.
-- Default signing method: QES and minimum of 2 signatories required: one Legal Representative and one person from SignartoryRights with POA
+- Default signing method: QES and minimum of 2 signatories required: one Legal Representative and one person from SignatoryRights with POA.
 
 ## Bank Perspective (Relying Party)
-- Company Onboarding 
-  - Cross-border onboarding without mandatory registrations in the national register will be supported.
-  - Onboarding of the sub-siadiary supported and requesting the share holder information from main company ( other country)
-  - Authorization of representatives and signatories will be supported. 
-  - UBO Verification supported ( online and offline)
-  - KYC Base sanctions screening will be supported High-risk client classification
-- Contract signing 
-  - support according to the company regstration information 
-  - support of person with SR and respective POA)
-  - open still under discussion — assessment required whether QSeal alone is sufficient for contract signing.
-- IBAN-OV Issuance 
+- Company Cross-border Onboarding
+  - Onboarding of the subsidiary supported and requesting the shareholder information from parent company (in other country)
+  - Authorization of representatives and signatories supported
+  - UBO Verification supported (online and offline)
+  - KYC Base sanctions screening will be supported
+- Contract signing
+  - support according to the company registration information
+  - support of person with SignatoryRights and respective POA
+- IBAN-OV Issuance
   - The IBAN issuance process is executed at a different point in time than the initiator onboarding process.
-  - support of triggering for a person who is not the initiator but is defined in the business rules under signatory rights and have the respective poa 
-  - this person wil be onboarded by the bank and receives SCA credentials for future processes in banking portal (ex. iban, payment triggering)
-  - the person can select IBAN to be issued as a EAA or QEAA
-  - the SCA will be delivered into EUDI Wallet
-  - the IBAN delivered will be directly into the Enterprise Business Wallet (EBW)
+  - support of triggering for a person who is not the initiator but is defined in the business rules under signatory rights and has the respective PoA
+  - this person will log into the dashboard using the PID
+  - the person can select IBAN to be issued as an EAA (stretch goal: issuance as QEAA via QTSP)
+  - the IBAN-OV is delivered directly into the Enterprise Business Wallet (EBW)
 
 ## Person Perspective (EUDI Wallet)
-- The persons acting on behalf of the legal entity holds a valid EUDI Wallet containing a PID credential.
+- The persons acting on behalf of the legal entity hold a valid EUDI Wallet containing a PID credential.
 - Multiple persons are involved in the process, each acting at different points in time:
   - The Initiator (not registered in any registry)
-  - Legal Representatives (min. 2)  (both registered in official national registry) 
+  - Legal Representatives (min. 2) (both registered in official national registry)
   - The Ultimate Beneficial Owners (min. 2)
-    - one UBO (register at least in  transparent register)
-    - one person acting in name of UBO (not register in any register - part of SignatoryRights list submitted to the bank)
-  - Persons which will sign the contract (part only of SignatoryRights list ) 
-  - Person which will access the bank service (part only of SignatoryRights list ) (ex IBAN issuing , Payment triggering, ..)
+    - one UBO (registered at least in the transparency register)
+    - one person acting in name of UBO (not registered in any register - part of SignatoryRights list submitted to the bank)
+  - Persons which will sign the contract (part only of SignatoryRights list)
+  - Person which will access the bank service (part only of SignatoryRights list)
 
 ## Assumptions — Holder Business Wallet
 - The process involves multiple holders (initiator, legal representatives, UBOs) acting at different points in time.
 - Offline onboarding paths (no EUDI wallet) must be supported for:
 
 - Automatic Flow:
- - Mutual authentication is enabled by default; no TLOL (4.2.4) or device-binding checks (4.2.8) are applied. 
- - The company wallet is pre-authorized to both present and receive attestations; no additional configuration is supported in MVP+.
- - The Business Wallet accepts credential offers automatically when an active corporate authorisation session is already established.
+  - Mutual authentication is enabled by default; no TLOL (4.2.4) or device-binding checks (4.2.8) are applied.
+  - The company wallet is pre-authorized to both present and receive attestations; no additional configuration is supported in MVP+.
+  - The Business Wallet accepts credential offers automatically when an active corporate authorisation session is already established.
 
 - Manual Flow:
- - Mutual authentication is reduced to a visual verification step.
- - Authorization is reduced to a visual check and manual approval process.
+  - Mutual authentication is reduced to a visual verification step.
+  - Authorization is reduced to a visual check and manual approval process.
 
 ## Assumptions — Relying Party Business Wallet
-- Attestation verification for attestations will be limit to 
+- Attestation verification for attestations will be limited to:
   - Cryptographic validation (Section 4.2.1)
-  - Issuer verification (pubEAA/QEAA): against wallet internal list or WeBuild -TLOL (Sections 4.2.2–4.2.4)
-  - Issuer verification (EAA):  against wallet internal list or chaining approach described (Sections 4.2.2–4.2.4)
-  - Attestation verification (Section 4.2.5-4.2.6)
+  - Issuer verification (pubEAA/QEAA): against wallet internal list or WE BUILD TLOL (Sections 4.2.2–4.2.4)
+  - Issuer verification (EAA): against wallet internal list or chaining approach described (Sections 4.2.2–4.2.4)
+  - Attestation verification (Section 4.2.5–4.2.6)
   - Wallet related verification check (Section 4.2.7)
- 
 
 ## Pre-requisites
-This are the Pre-requisites for the company and bank in order to run the MVP.
+In order to run the MVP+, the following attestations are required. We assume that these attestations are valid and stored in the respective wallets of the stakeholders.
+
+**Natural persons (EUDI Wallet)**
+- All natural persons involved (initiator, legal representatives, UBOs acting online, signatories, person triggering the IBAN-OV issuance) hold an EUDI Wallet containing a valid PID.
+
+**Legal entity (EUBW)**
+- EBWOID [Pub-EAA]
+- EUCC [Pub-EAA]
+- CompanyInfo [s-EAA]
+- Signatory Rights [s-EAA]
+- VAT [s-EAA]
+- TAX [Pub-EAA or s-EAA]: issued by the tax administration where a Pub-EAA issuer is available, otherwise self-issued by the company
+- ContactPerson [s-EAA]
+- OwnerList [s-EAA]
+- ControlList [s-EAA]
+- UBO [s-EAA]
+
+**Additional authorisation attestations**
+- PoA – Power of Attorney [s-EAA or QEAA]: for persons acting on behalf of the legal entity without being registered as legal representative (e.g. initiator, signatories, legal representative in Country B, person triggering the IBAN-OV issuance)
+- PoR – Power of Representation [s-EAA or QEAA]: for cross-border cases where registration in the national register is required
+
+**Persons without EUDI Wallet (unhappy path, see section 4)**
+- Persons who do not hold an EUDI Wallet or PID (e.g. UBO 2) hold a valid passport or national ID card, which is used for identification via an external identity verification service (e.g. Verimi or VideoIdent).
+
+**Further assumptions**
+- The signatories already hold a QES certificate before the contract signing in Scenario 2.
+
+These are the pre-requisites for the company and bank in order to run the MVP+.
 
 ```mermaid
 sequenceDiagram
@@ -101,63 +153,6 @@ sequenceDiagram
     Company ->> TransparencyRegister: submit the UBO 
     Auth.Source ->> Bank : issue EBWOID
     Auth.Source ->> Company : issue TFS 
-```
-
-
-## Overview workflow
-The following diagram provides an overview of the end-to-end process
-
-```mermaid
-sequenceDiagram
-    box Buyer
-        actor Initiator as Initiator
-        participant EUDI_Wallet as EUDI Wallet
-        participant HolderWallet as Business Wallet
-    end
-    box Seller
-        participant VerifComponent as Portal
-        participant VerifWallet as Business Wallet
-        participant VerifInternalSystem as Internal System
-    end
-        
-    %% ──────────────────────────────────────────────
-    %% STEP – Legal Entity Selection
-    %% ──────────────────────────────────────────────
-    note over Initiator, VerifWallet: Legal Entity Selection<br/>Choose business wallet connection method
-
-    %% ──────────────────────────────────────────────
-    %% STEP – Use-Case Specific Data Collection
-    %% ──────────────────────────────────────────────
-    note over Initiator, VerifWallet: Use-Case Specific Data Collection<br/>Manual input only — no attestations required
-
-    %% ──────────────────────────────────────────────
-    %% STEP – Legal Entity Identification
-    %% ──────────────────────────────────────────────
-    note over Initiator, VerifWallet: Legal Entity Identification<br/>Attestation Exchange: EUCC · TAX · VAT · CompanyInfo · ContactPerson
-
-    %% ──────────────────────────────────────────────
-    %% STEP – Organisation Structure
-    %% ──────────────────────────────────────────────
-    note over Initiator, VerifWallet: Direct Organisation Structure<br/>Attestation Exchange: Ownership · Control
-
-    rect rgb(220, 255, 220)
-        note over  Initiator, VerifWallet: MVP+ steps  
-        %% ──────────────────────────────────────────────
-        %% STEP – Additional Identifiers 
-        %% ──────────────────────────────────────────────
-        note over Initiator, VerifWallet: Additional Identifiers<br/>Attestation Exchange: LEI
-        
-        %% ──────────────────────────────────────────────
-        %% STEP – Base Sanctions Screening
-        %% ──────────────────────────────────────────────
-        note over Initiator, VerifWallet: BaseSanctions Screening<br/>Attestation Exchange: TFS
-    
-    end 
-    
-    %% ──────────────────────────────────────────────
-    %% STEP – Cross-Check & Internal Transfer
-    %% ──────────────────────────────────────────────
-    note over Initiator, VerifInternalSystem: Cross-Check & Transfer to Internal Systems<br/>Validate all collected data, transfer to  internal systems    
 ```
 
 ### 1. Scenario 1
@@ -471,44 +466,98 @@ sequenceDiagram
      
 ```
 
-### 3.2. Service Selection and IBAN Issuing
+### 3.2. Service Selection and IBAN Issuing as EAA
+
+> **Draft – to be reviewed.** Baseline issuance of the IBAN-OV as EAA directly by the bank (no QTSP involved).
 
 ```mermaid
 sequenceDiagram
-    title IBAN-OV Attestation (QEAA) Flow | MVP+ Scenario
+    title IBAN-OV Attestation (EAA) Flow | MVP+ Scenario
 
     actor Employee_A
     note over Employee_A: Employee_A is not the initiator of Scenario 1<br/>but is listed on PoA and SR attestations
     participant EBW_Company_A
     participant EBW_Issuer_B
-    note over EBW_Issuer_B: EBW Issuer B acts as both<br/>Attestation Issuer and<br/>Authentic/Primary Source<br/>(per ETSI 119 478 / EBW Art. 5)
-    participant EBW_QTSP
-    
+    note over EBW_Issuer_B: EBW Issuer B acts as both<br/>Attestation Issuer and<br/>Authentic/Primary Source
+
     rect rgb(220, 235, 255)
-        note over Employee_A, EBW_QTSP: Phase 1: Corporate Dashboard and Service Selection
-    end
+        note over Employee_A, EBW_Issuer_B: Phase 1: Corporate Dashboard and Service Selection
         Employee_A -->> EBW_Issuer_B: Selects "IBAN-OV Attestation" service
         Employee_A -->> EBW_Issuer_B: Selects the specific IBAN account
-    
-    rect rgb(220, 255, 220)
-        note over Employee_A, EBW_QTSP: Phase 2: IBAN-OV Credential Issuance by QTSP
     end
-        EBW_Issuer_B -->> EBW_Issuer_B: Retrieves IBAN-OV data<br/>from core banking system<br/>(acting as Authentic Source per ETSI 119 478)<br/>(IBAN, BIC, account holder, currency, status)<br/>Applies Seal over payload<br/>Stores hash & timestamp in audit log
 
-        EBW_Issuer_B -->> EBW_QTSP: Forwards signed IBAN-OV payload<br/>+ hash commitment for Seal signing
-
-        EBW_QTSP -->> EBW_QTSP: Verifies hash integrity<br/>Applies QESeal over full payload<br/>(incl. Primary Source Signature)
-
-        EBW_QTSP -->> EBW_QTSP: Creates QEAA + hash<br/>(dual seal: Seal from Bank + QESeal,<br/>SD-JWT-VC)
-
-        EBW_QTSP -->> EBW_Issuer_B: Returns QEAA + hash commitment
-
-        EBW_Issuer_B -->> EBW_Issuer_B: Verifies QEAA and hash integrity<br/>Logs issuance event<br/>(credential ID, dual seal reference)
-
-        EBW_Issuer_B -->> EBW_Company_A: Delivers IBAN-OV QEAA<br/>via Credential Endpoint (OID4VCI)
-
-        EBW_Company_A -->> EBW_Company_A: Validates & stores QEAA<br/>in Enterprise Wallet
-
+    rect rgb(220, 255, 220)
+        note over Employee_A, EBW_Issuer_B: Phase 2: IBAN-OV Credential Issuance by the Bank
+        EBW_Issuer_B -->> EBW_Issuer_B: Retrieves IBAN-OV data<br/>from core banking system<br/>(IBAN, BIC, account holder, currency, status)
+        EBW_Issuer_B -->> EBW_Issuer_B: Creates EAA (SD-JWT-VC)<br/>Applies Seal of the bank<br/>Logs issuance event (credential ID, hash, timestamp)
+        EBW_Issuer_B -->> EBW_Company_A: Delivers IBAN-OV EAA<br/>via Credential Endpoint (OID4VCI)
+        EBW_Company_A -->> EBW_Company_A: Validates & stores EAA<br/>in Enterprise Wallet
         EBW_Issuer_B -->> Employee_A: Displays success notification
-    
+    end
 ```
+
+### 3.3. Stretch Goal: Service Selection and IBAN Issuing as QEAA
+
+The interface between the bank acting as Authentic Source and the QTSP follows the WE BUILD conformance specification **Authentic Source–QTSP Attribute Data Interface** (based on ETSI TS 119 478):
+
+➡️ [CS – Authentic Source API (WE BUILD WP4)](https://github.com/Bundesdruckerei-GmbH/lsp/blob/main/WeBuild/WP4/cs-%23%23-authentic-source-api.md)
+
+> **Note:** This specification is still a **draft** and is being finalised. The flow below will be aligned with the final version.
+
+Mapping of the flow steps to the operations in the specification:
+
+| Flow step | Operation | ETSI TS 119 478 | WE BUILD baseline |
+|---|---|---|---|
+| 8–9 Authentication request / PID | User authorization | I4 `Authorize` (HTTP/OAuth binding) | required for the HTTP/OAuth binding |
+| 12–13 verify (PID, IBAN, transactionID) | `Verify` | I2 (mandatory for TS 119 478) | optional |
+| 14–15 retrieve add. details (PID, IBAN) | `Retrieve` | I3 (optional for TS 119 478) | **mandatory** |
+
+```mermaid
+sequenceDiagram
+    title IBAN-OV issuance as QEAA (TS 119 478 compliant)
+    autonumber
+
+    box rgb(230, 230, 230) Company
+        participant BW as Business Wallet
+        participant AO as Account owner
+    end
+    box rgb(200, 245, 255) ASPSP aka Bank
+        participant MD as Master data «Authentic Source»
+        participant BP as Banking portal
+    end
+    participant QTSP as Evidence issuer «QTSP»
+
+    Note over BW, BP: IBAN-OV issuance with authorization code flow
+
+    rect rgb(245, 245, 245)
+        Note over BW, QTSP: Pre-phase
+        Note over BW, BP: Company's account, representatives, IPID and EBW URL<br/>have already been registered with the bank
+    end
+
+    rect rgb(220, 235, 255)
+        Note over BW, QTSP: Initialization
+        AO ->> BP: login (owner credentials)
+        activate BP
+        BP -->> AO: session
+        AO ->> BP: select IBAN-OV issuance process via URI
+        BP ->> MD: query EBW-URL, issuer URL, transactionID
+        MD -->> BP: (EBW-URL, issuer URL, transactionID)
+        BP ->> BW: initialize IBAN-OV issuance (issuer-URL, transactionID)
+        deactivate BP
+        activate BW
+        BW ->> QTSP: request IBAN-OV evidence (transactionID)
+        activate QTSP
+    end
+
+    rect rgb(255, 245, 220)
+        Note over BW, QTSP: Authentication phase
+        QTSP ->> AO: authentication request
+        AO ->> QTSP: (PID)
+        QTSP ->> QTSP: validate (PID)
+        QTSP -->> QTSP: validation result
+        QTSP ->> MD: verify (PID, IBAN, transactionID)
+        MD -->> QTSP: verification result
+    end
+
+    rect rgb(220, 255, 220)
+        Note over BW,
